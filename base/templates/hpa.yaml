@@ -1,4 +1,5 @@
 {{- if .Values.autoscaling.enabled }}
+{{- $as := .Values.autoscaling }}
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -10,19 +11,40 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: {{ include "base.fullname" . }}
-  minReplicas: 1
-  maxReplicas: 30
+  minReplicas: {{ $as.minReplicas | default 1 }}
+  maxReplicas: {{ $as.maxReplicas | default 30 }}
   metrics:
   - type: Resource
     resource:
       name: cpu
       target:
         type: Utilization
-        averageUtilization: 50
+        averageUtilization: {{ $as.targetCPUUtilizationPercentage | default 50 }}
+  {{- with $as.targetMemoryUtilizationPercentage }}
+  # Opt-in only: PHP/Node workers hold memory, so a memory target tends to scale up and never back down.
   - type: Resource
     resource:
       name: memory
       target:
         type: Utilization
-        averageUtilization: 70
+        averageUtilization: {{ . }}
+  {{- end }}
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      selectPolicy: Max
+      policies:
+      - type: Percent
+        value: 100
+        periodSeconds: 30
+      - type: Pods
+        value: 2
+        periodSeconds: 30
+    scaleDown:
+      stabilizationWindowSeconds: {{ $as.scaleDownStabilizationSeconds | default 300 }}
+      selectPolicy: Min
+      policies:
+      - type: Pods
+        value: 1
+        periodSeconds: 60
 {{- end }}

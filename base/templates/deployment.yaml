@@ -7,7 +7,18 @@ metadata:
   labels:
 {{ include "base.labels" . | indent 4 }}
 spec:
+  {{- /*
+    With autoscaling on, keep whatever replica count is live (the HPA owns it) instead of
+    resetting to replicaCount on every deploy. Removing the field outright would make
+    Kubernetes drop the Deployment to 1 pod on the first upgrade, so we look it up.
+    lookup returns nothing on first install and on client-side dry-runs -> replicaCount.
+  */}}
+  {{- $live := lookup "apps/v1" "Deployment" .Release.Namespace $fullName }}
+  {{- if and .Values.autoscaling.enabled $live $live.spec }}
+  replicas: {{ $live.spec.replicas }}
+  {{- else }}
   replicas: {{ .Values.replicaCount }}
+  {{- end }}
   minReadySeconds: {{ .Values.minReadySeconds }}
   strategy:
     type: RollingUpdate
@@ -98,6 +109,7 @@ spec:
             initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
             failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
             timeoutSeconds: {{ .Values.probes.readiness.timeoutSeconds }}
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds | default 10 }}
           {{- end }}
           {{- if .Values.probes.startup.enabled }}
           startupProbe:

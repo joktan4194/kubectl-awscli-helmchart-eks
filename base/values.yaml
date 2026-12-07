@@ -27,9 +27,22 @@ persistentVolume:
 fuse:
   enabled: false
 
-replicaCount: 1
+replicaCount: 1  # ignored on upgrades when autoscaling.enabled (live replica count is kept)
 autoscaling:
   enabled: false
+  minReplicas: 1
+  maxReplicas: 30
+  targetCPUUtilizationPercentage: 50   # % of resources.requests.cpu
+  # targetMemoryUtilizationPercentage: 70   # opt-in; leave unset for PHP/Node apps
+  scaleDownStabilizationSeconds: 300
+
+# CPU autoscaling needs resources.requests.cpu; without it the HPA shows <unknown>.
+resources: {}
+#  requests:
+#    cpu: 250m
+#    memory: 512Mi
+#  limits:
+#    memory: 1Gi
 
 activeDeadlineSeconds: 300
 
@@ -183,6 +196,7 @@ probes:
     initialDelaySeconds: 60
     failureThreshold: 5
     timeoutSeconds: 10
+    periodSeconds: 10
   startup:
     enabled: false
     grpc: false
