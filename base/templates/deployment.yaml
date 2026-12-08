@@ -51,7 +51,7 @@ spec:
       {{ else }}
       serviceAccountName: {{ include "base.serviceAccountName" . }}
       {{ end }}
-      terminationGracePeriodSeconds: 300
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds | default 60 }}
       containers:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"

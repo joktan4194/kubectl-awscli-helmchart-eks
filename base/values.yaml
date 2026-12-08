@@ -122,7 +122,9 @@ stateful:
 
 podManagementPolicy: OrderedReady
 updateStrategy: RollingUpdate
-terminationGracePeriodSeconds: 10
+# Time a pod gets to shut down (preStop sleep + app drain) before SIGKILL.
+# Must be longer than preStopSleepSeconds (node) / 20s (dotnet).
+terminationGracePeriodSeconds: 60
 
 roleArn: dummy
 
