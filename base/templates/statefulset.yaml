@@ -30,9 +30,6 @@ spec:
         storageClassName: "{{ .Values.persistentVolume.storageClass }}"
       {{- end }}
       {{- end }}
-{{- else }}
-        - name: {{ .Values.persistentVolume.name }}
-          emptyDir: {}
 {{- end }}
   podManagementPolicy: {{ .Values.podManagementPolicy }}
   serviceName: {{ include "base.fullname" . }}
@@ -54,9 +51,6 @@ spec:
         {{ $key }}: {{ $value | quote }}
         {{- end }}
       {{- end }}
-{{- if .Values.podAnnotations }}
-{{ toYaml .Values.podAnnotations | indent 8 }}
-{{- end }}
     spec:
       imagePullSecrets:
       - name: {{ .Values.imageSecretName }}
@@ -137,6 +131,12 @@ spec:
       {{- if .Values.eks_iam.enabled }}
       securityContext:
         fsGroup: 65534
+      {{- end }}
+      {{- if not .Values.persistentVolume.enabled }}
+      # No PVC: back the /data mount with an emptyDir (lost when the pod is rescheduled).
+      volumes:
+        - name: {{ .Values.persistentVolume.name }}
+          emptyDir: {}
       {{- end }}
       {{- if .Values.nodeSelector }}
       nodeSelector:
