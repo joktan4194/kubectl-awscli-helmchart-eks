@@ -69,6 +69,12 @@ spec:
             preStop:
               exec:
                 command: [ "/bin/sleep", "20" ]
+          {{- else if eq .Values.type "node" }}
+          # Give the ALB / kube-proxy time to stop routing to this pod before Node gets SIGTERM.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep {{ .Values.preStopSleepSeconds | default 10 }}"]
           {{- end }}
           ports:
             - name: http

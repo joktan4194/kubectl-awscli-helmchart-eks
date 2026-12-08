@@ -3,7 +3,8 @@
 # Declare variables to be passed into your templates.
 imageSecretName: docker-registry
 
-type: php
+type: node  # node | php | dotnet; drives the preStop hook in deployment.yaml
+preStopSleepSeconds: 10  # node only
 
 ## Data Persistency
 persistentVolume:
